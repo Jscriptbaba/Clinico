@@ -1,0 +1,37 @@
+# 1. Core & PyTorch
+torch
+torchvision
+torchaudio
+transformers
+accelerate
+huggingface_hub
+
+
+# 2. Apple Silicon Optimization
+mlx
+mlx-lm
+mlx-vlm
+
+# 3. Audio / Image
+
+soundfile
+pillow
+numpy
+pytesseract
+opencv-python
+python-multipart
+
+# 4. Server & Backend
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic
+requests
+python-dotenv
+sqlalchemy
+aiosqlite
+
+# 5. Agent
+langchain
+langgraph
+langchain-core

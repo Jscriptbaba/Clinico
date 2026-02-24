@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Clinico Live Session</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f0f2f5;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .header {
+            background-color: #0076fe;
+            color: white;
+            padding: 15px 20px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: 600;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+
+        .chat-container {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 16px;
+            line-height: 1.4;
+            word-wrap: break-word;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .doctor-msg {
+            background-color: white;
+            color: #1c1e21;
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .doctor-msg span {
+            display: block;
+            font-size: 11px;
+            color: #888;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .patient-msg {
+            background-color: #0076fe;
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+
+        .system-msg {
+            align-self: center;
+            background-color: rgba(0,0,0,0.05);
+            color: #666;
+            font-size: 12px;
+            padding: 6px 12px;
+            border-radius: 12px;
+            text-align: center;
+            max-width: 90%;
+            margin: 8px 0;
+        }
+
+        .input-area {
+            display: flex;
+            padding: 15px;
+            background-color: white;
+            border-top: 1px solid #ddd;
+        }
+
+        input[type="text"] {
+            flex-grow: 1;
+            padding: 12px 16px;
+            border: 1px solid #ccc;
+            border-radius: 20px;
+            font-size: 16px;
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: #0076fe;
+        }
+
+        button {
+            background-color: #0076fe;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            padding: 0 20px;
+            margin-left: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        button:active {
+            background-color: #005bb5;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .typing-indicator {
+            display: none;
+            align-self: flex-start;
+            background-color: transparent;
+            color: #888;
+            font-size: 14px;
+            font-style: italic;
+            padding: 0 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header" id="header">
+        Connecting to Doctor...
+    </div>
+
+    <div class="chat-container" id="chat">
+        <!-- Messages go here -->
+    </div>
+    
+    <div class="typing-indicator" id="typing">Doctor is transcribing...</div>
+
+    <div class="input-area">
+        <input type="text" id="msgInput" placeholder="Type your response..." onkeypress="handleKeyPress(event)">
+        <button onclick="sendMessage()">Send</button>
+    </div>
+
+    <script>
+        const sessionId = "{{SESSION_ID}}";
+        const chatContainer = document.getElementById('chat');
+        const header = document.getElementById('header');
+        const input = document.getElementById('msgInput');
+        const typingIndicator = document.getElementById('typing');
+
+        // Connect to WebSocket dynamically based on current host
+        const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+        const wsUrl = `${protocol}//${window.location.host}/ws/consultation/${sessionId}/patient`;
+        
+        let ws;
+
+        function connect() {
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                header.innerText = "Live Consultation Active";
+                header.style.backgroundColor = "#34C759"; // iOS Green
+                addSystemMessage("Connected to the doctor's live network.");
+            };
+
+            ws.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    
+                    if (data.type === "system") {
+                        addSystemMessage(data.text);
+                    } else if (data.sender === "doctor") {
+                        addDoctorMessage(data.text);
+                    }
+                } catch (e) {
+                    console.error("Error parsing message", e);
+                }
+            };
+
+            ws.onclose = () => {
+                header.innerText = "Connection Lost. Reconnecting...";
+                header.style.backgroundColor = "#FF3B30"; // iOS Red
+                setTimeout(connect, 3000);
+            };
+
+            ws.onerror = (err) => {
+                console.error("WebSocket Error: ", err);
+            };
+        }
+
+        function sendMessage() {
+            const text = input.value.trim();
+            if (text && ws && ws.readyState === WebSocket.OPEN) {
+                // Display immediately
+                addPatientMessage("You", text);
+                
+                // Send to backend
+                ws.send(JSON.stringify({
+                    type: "chat",
+                    text: text
+                }));
+                
+                input.value = '';
+            }
+        }
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function addDoctorMessage(text) {
+            if(!text.trim()) return;
+            const div = document.createElement('div');
+            div.className = 'message doctor-msg';
+            div.innerHTML = `<span>Doctor</span>${text}`;
+            chatContainer.appendChild(div);
+            scrollToBottom();
+        }
+
+        function addPatientMessage(sender, text) {
+            const div = document.createElement('div');
+            div.className = 'message patient-msg';
+            div.innerText = text;
+            chatContainer.appendChild(div);
+            scrollToBottom();
+        }
+
+        function addSystemMessage(text) {
+            const div = document.createElement('div');
+            div.className = 'message system-msg';
+            div.innerText = text;
+            chatContainer.appendChild(div);
+            scrollToBottom();
+        }
+
+        function scrollToBottom() {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // Initialize connection
+        connect();
+    </script>
+</body>
+</html>

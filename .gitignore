@@ -1,0 +1,31 @@
+# Ignore Models
+models/
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.pth
+
+# Ignore Python Environment
+venv/
+venv_old/
+__pycache__/
+*.pyc
+.env
+
+# Ignore Generated Training Data
+exports/
+*.jsonl
+
+# Blanket ignore for media caches
+*.jpg
+*.jpeg
+*.png
+*.wav
+*.mp3
+*.m4a
+*.mp4
+*.webp
+
+# Ignore Mac system files
+.DS_Store
