@@ -1,40 +1,77 @@
 # Clinico
+Privacy-first, offline-capable medical imaging AI for radiologists — built for the MedGemma Impact Challenge**
 
-**Privacy-first, offline-capable medical AI ecosystem for the MedGemma Impact Challenge**
+# Overview
+Clinico runs entirely on-device on Apple Silicon Macs. No cloud. No data leaves the machine. A radiologist uploads an X-ray, MedGemma generates structured clinical findings, the doctor annotates and reviews, and a complete clinical report is ready in under 2 minutes. Every reviewed case can be exported as a clean, anonymized training dataset — closing the loop between clinical use and model improvement.
 
-## Overview
+Built with Google's Health AI Developer Foundations (HAI-DEF) models.
 
-Clinico turns a patient's mobile phone into a diagnostic sensor and a doctor's local computer into a powerful Edge AI server. Built with Google's Health AI Developer Foundations (HAI-DEF) models.
+---
 
-### Core Architecture
+# Core Architecture
 
-- **Patient App** (Mobile): Lightweight data capture - audio, photos, lab scans
-- **Doctor App** (macOS): Edge AI server running MedGemma, MedASR, HeAR, MedSigLIP locally
-- **Intelligent Agent**: Autonomous diagnostic workflow with proactive gap detection
+[X-Ray Input] → [MedSigLIP — Validation & RAG] → [MedGemma — Findings & Reasoning]
+                                                          ↓
+                                              [Doctor Review & Annotation]
+                                                          ↓
+                                ┌─────────────────────────────────────────┐
+                                │                                         │
+                        [Clinical Report]                  [Anonymized Training Dataset]
 
-## Features
+# Two Problems. One Platform.
 
-### Cluster 1: Diagnostic Memory System
-- **AI Scribe**: Real-time SOAP notes from consultations (MedASR + MedGemma)
-- **Family Risk Genogram**: Auto-extracted from conversations
-- **Smart Lab Parser**: OCR lab reports → structured data + trend graphs
+1. Report Generation Speed**
+MedGemma analyzes the X-ray and produces structured findings, observations, and an assessment. The doctor adds annotations directly on the image, writes their final diagnosis, and exports a complete clinical report — in a fraction of the time.
 
-### Cluster 2: Remote Patient Monitoring
-- **Lung Gauge**: HeAR analysis of respiratory audio
-- **Wound Healing Analyzer**: Track healing progression with computer vision
+2. The Black Box Problem**
+Every reviewed case generates a clean, anonymized training dataset — including image, clinical findings, doctor diagnosis, and bounding box coordinates from annotations. This structured data can train the next generation of medical imaging models, turning every radiologist into a contributor to better AI.
 
-### Cluster 3: Rare Case Network
-- **MedSigLIP RAG**: Find similar historical cases for rare diagnoses
-- **Ethical Data Loop**: Auto-anonymize cases for training data
+---
 
-## Quick Start
+# Features
 
-### 1. Environment Setup
+# AI-Powered Report Generation
+- MedGemma analyzes uploaded X-rays and returns structured findings, observations, and clinical assessment
+- MedSigLIP validates findings via similarity search against historical cases (RAG)
+- Doctor reviews, annotates the image, and adds final diagnosis
+- One-click clinical report generation — ready to copy or share
 
-Follow the detailed [setup.md](.gemini/antigravity/brain/f194cd2e-68e7-4fbd-b69e-4ae36bf3b696/setup.md) guide.
+# Doctor Annotation Tools
+- Draw directly on X-ray images
+- Annotations captured as coordinates for downstream training data use
 
-**Quick version:**
-```bash
+# Ethical Data Export
+- All patient data automatically stripped before export
+- Exported dataset includes: image, findings, diagnosis, annotation coordinates
+- Structured format ready for fine-tuning medical imaging models
+
+---
+
+# Tech Stack
+
+| Layer | Technology |
+|---|---|
+| AI Models | MedGemma (findings & reasoning), MedSigLIP (validation & RAG) |
+| Backend | Python, FastAPI, SQLite |
+| Frontend | Flutter (native macOS) |
+| Inference | Local edge inference — optimized for Apple Silicon (M-series) |
+| Privacy | Fully offline — no data leaves the device |
+
+---
+
+# Quick Start
+
+# Requirements
+- macOS (Apple Silicon — M1/M2/M3/M4)
+- Python 3.11+
+- Flutter SDK
+
+# 1. Environment Setup
+
+# Clone the repo
+git clone https://github.com/your-repo/clinico.git
+cd clinico
+
 # Create Python environment
 python3.11 -m venv venv
 source venv/bin/activate
@@ -44,71 +81,58 @@ cd backend
 pip install -r requirements.txt
 
 # Initialize database
-createdb clinico_db
-psql clinico_db < database/schema.sql
+python database/init_db.py
 
-# Download HAI-DEF models (see setup.md)
-```
 
-### 2. Run Backend
+# 2. Download HAI-DEF Models
 
-```bash
+Models required: MedGemma, MedSigLIP
+
+# 3. Run Backend
+
 cd backend
 python main.py
 # Server runs at http://localhost:8000
-```
 
-### 3. Run Doctor App
-
-```bash
-cd clinico_doctor
+# 4. Run Doctor App
+cd frontend/doctor_portal
 flutter run -d macos
-```
 
-### 4. Run Patient App
+---
 
-```bash
-cd clinico_patient
-flutter run -d "iPhone 15 Pro"  # or your device
-```
+# Project Structure
 
-## Project Structure
-
-```
 Clinico/
-├── models/                    # HAI-DEF models (~30GB)
-│   ├── medgemma-1.5-4b/
-│   ├── medasr/
-│   ├── hear/
+├── models/                    # HAI-DEF models — place downloaded models here
+│   ├── medgemma/
 │   └── medsigLIP/
 ├── backend/                   # Python FastAPI server
-│   ├── models/               # Model manager
-│   ├── agent/                # Diagnostic agent + tools
-│   ├── database/             # Database operations
-│   ├── rag/                  # Vector store for RAG
-│   └── api/                  # REST/WebSocket endpoints
-├── clinico_doctor/           # Flutter macOS app
-└── clinico_patient/          # Flutter mobile app
-```
+│   ├── agent/                # Diagnostic reasoning pipeline
+│   ├── data/                 # Data utilities
+│   ├── database/             # SQLite operations
+│   ├── models/               # Model manager (references ../models/)
+│   ├── services/             # Business logic & inference services
+│   ├── clinico.db            # SQLite database
+│   ├── main.py               # FastAPI entry point
+│   ├── requirements.txt      # Python dependencies
+│   └── setup_models.sh       # Model download helper script
+└── frontend/doctor_portal/   # Flutter macOS app
+    ├── lib/                  # Dart application code
+    ├── macos/                # macOS platform config
+    ├── assets/               # Static assets
+    └── pubspec.yaml          # Flutter dependencies
 
-## Documentation
 
-- **[task.md](.gemini/antigravity/brain/f194cd2e-68e7-4fbd-b69e-4ae36bf3b696/task.md)**: Complete task breakdown
-- **[implementation_plan.md](.gemini/antigravity/brain/f194cd2e-68e7-4fbd-b69e-4ae36bf3b696/implementation_plan.md)**: Technical architecture
-- **[setup.md](.gemini/antigravity/brain/f194cd2e-68e7-4fbd-b69e-4ae36bf3b696/setup.md)**: Environment setup guide
+---
 
-## Tech Stack
+# Why Local Edge Inference?
 
-- **Models**: MedGemma 1.5, MedASR, HeAR, MedSigLIP (local inference)
-- **Agent**: LangGraph for intelligent workflow orchestration
-- **Backend**: FastAPI + Python + PostgreSQL
-- **Apps**: Flutter (macOS + iOS/Android)
-- **RAG**: ChromaDB for vector similarity search
+Medical imaging data is among the most sensitive data that exists. Clinico never sends patient data to an external server. Everything — model inference, storage, export — happens on the doctor's machine. Apple Silicon's unified memory architecture makes this practical without sacrificing performance.
 
-## License
+---
 
-MIT License - Built for the MedGemma Impact Challenge
+# License
+MIT License — Built for the MedGemma Impact Challenge
 
-## Acknowledgments
-
-Built with Google's Health AI Developer Foundations (HAI-DEF) models.
+# Acknowledgments
+Built with Google's Health AI Developer Foundations (HAI-DEF) models: MedGemma and MedSigLIP.
